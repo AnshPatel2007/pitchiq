@@ -1,65 +1,112 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { HeroMatchBanner } from "@/components/dashboard/HeroMatchBanner";
+import { LiveMatchCenter } from "@/components/live/LiveMatchCenter";
+import { KpiCardRow } from "@/components/dashboard/KpiCard";
+import { KeyFactorsCard } from "@/components/dashboard/KeyFactors";
+import { MomentumChart } from "@/components/dashboard/MomentumChart";
+import { PlayerMatchupsTable } from "@/components/dashboard/PlayerMatchups";
+import { PitchIntelligenceCard } from "@/components/dashboard/PitchIntelligence";
+import { WeatherIntelligenceCard } from "@/components/dashboard/WeatherIntelligence";
+import { VenueAnalyticsCard } from "@/components/dashboard/VenueAnalytics";
+import { AiConfidenceCard } from "@/components/dashboard/AiConfidence";
+import { useMatchData } from "@/components/data/MatchDataProvider";
+import {
+  getPitchDataFor,
+  getWeatherDataFor,
+  getVenueStatsFor,
+} from "@/data/venues";
+import type { KpiData } from "@/types";
+
+import {
+  matchPrediction,
+  keyFactors,
+  momentumData,
+  playerMatchups,
+} from "@/data/dashboard";
+
+export default function Dashboard() {
+  const { featured, probsFor, confidence, stats } = useMatchData();
+
+  // Featured-fixture view (host listed first in fixture data — India is team2
+  // in this series). Every value recomputes as results are recorded.
+  const probs = probsFor(featured);
+  const indiaConditioned = probs?.team2 ?? 44;
+  const pitchData = getPitchDataFor(featured.venue);
+  const weatherData = getWeatherDataFor(featured.venue);
+  const venueStats = getVenueStatsFor(featured.venue, `${featured.venue}, ${featured.city}`);
+
+  const kpiData: KpiData[] = [
+    {
+      id: "win-prob",
+      label: "Win Probability (IND)",
+      value: indiaConditioned,
+      unit: "%",
+      trend: "down",
+      trendValue: +(54.2 - indiaConditioned).toFixed(1),
+      trendLabel: "form-first model, incl. rain risk",
+      accentColor: "var(--aqx-chart-blue)",
+    },
+    {
+      id: "confidence",
+      label: "Model Confidence",
+      value: confidence.value,
+      unit: "%",
+      trend: "down",
+      trendValue: +(78.5 - confidence.value).toFixed(1),
+      trendLabel: "recalibrated after recent misses",
+      accentColor: "var(--aqx-chart-green)",
+    },
+    {
+      id: "expected-score",
+      label: "Expected 1st Innings",
+      value: pitchData.expectedFirstInnings,
+      unit: " runs",
+      trend: "up",
+      trendValue: 12,
+      trendLabel: `${featured.venue} surface projection`,
+      accentColor: "var(--aqx-chart-orange)",
+    },
+    {
+      id: "accuracy",
+      label: "Model Accuracy",
+      value: stats.rollingAccuracy,
+      unit: "%",
+      trend: "down",
+      trendValue: +(88.0 - stats.rollingAccuracy).toFixed(1),
+      trendLabel: `last 50 predictions (${stats.tourMisses} series misses)`,
+      accentColor: "var(--aqx-chart-purple)",
+    },
+  ];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="space-y-6">
+      {/* Hero — the product's core promise, first */}
+      <HeroMatchBanner data={matchPrediction} />
+
+      {/* In-play engine when live; honest next-match panel otherwise */}
+      <LiveMatchCenter />
+
+      {/* KPI strip */}
+      <KpiCardRow data={kpiData} />
+
+      {/* Main Two-Column Layout */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[7fr_3fr]">
+        {/* Left Column */}
+        <div className="space-y-6">
+          <KeyFactorsCard data={keyFactors} />
+          <MomentumChart data={momentumData} />
+          <PlayerMatchupsTable data={playerMatchups} />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        {/* Right Column — compact previews derived from the featured fixture */}
+        <div className="space-y-6">
+          <PitchIntelligenceCard data={pitchData} />
+          <WeatherIntelligenceCard data={weatherData} />
+          <VenueAnalyticsCard data={venueStats} />
+          <AiConfidenceCard model={confidence} />
         </div>
-      </main>
+      </div>
     </div>
   );
 }

@@ -1,26 +1,109 @@
 @import "tailwindcss";
 
+/* ─────────────────────────────────────────────────────────────
+   Design tokens — single light theme (clean, ESPN-style).
+   Utilities in @theme inline reference these vars, so every
+   Tailwind class (bg-aqx-surface, text-aqx-text, …) resolves here.
+   Chart + team colors are CVD/contrast-validated on #FFFFFF.
+   ───────────────────────────────────────────────────────────── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --aqx-bg: #F4F6FA;
+  --aqx-surface: #FFFFFF;
+  --aqx-card: #F7F9FC;
+  --aqx-border: #E5EAF2;
+  --aqx-sidebar: #FFFFFF;
+  --aqx-accent: #2563EB;
+  /* "Hover" accent darkens on light surfaces */
+  --aqx-accent-hover: #1D4ED8;
+  --aqx-success: #16A34A;
+  --aqx-warning: #B45309;
+  --aqx-danger: #DC2626;
+  --aqx-text: #0F172A;
+  --aqx-text-secondary: #334155;
+  --aqx-text-muted: #64748B;
+  /* Neutral interaction wash */
+  --aqx-hover: rgba(15, 23, 42, 0.05);
+  /* Chart series (validated on #FFFFFF) */
+  --aqx-chart-blue: #2563EB;
+  --aqx-chart-green: #16A34A;
+  --aqx-chart-orange: #D97706;
+  --aqx-chart-purple: #7C3AED;
+  /* Team identity — one color per team, everywhere */
+  --aqx-team-ind: #2563EB;
+  --aqx-team-eng: #E11D48;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-aqx-bg: var(--aqx-bg);
+  --color-aqx-surface: var(--aqx-surface);
+  --color-aqx-card: var(--aqx-card);
+  --color-aqx-border: var(--aqx-border);
+  --color-aqx-sidebar: var(--aqx-sidebar);
+  --color-aqx-accent: var(--aqx-accent);
+  --color-aqx-accent-hover: var(--aqx-accent-hover);
+  --color-aqx-success: var(--aqx-success);
+  --color-aqx-warning: var(--aqx-warning);
+  --color-aqx-danger: var(--aqx-danger);
+  --color-aqx-text: var(--aqx-text);
+  --color-aqx-text-secondary: var(--aqx-text-secondary);
+  --color-aqx-text-muted: var(--aqx-text-muted);
+  --color-aqx-hover: var(--aqx-hover);
+  --color-aqx-chart-blue: var(--aqx-chart-blue);
+  --color-aqx-chart-green: var(--aqx-chart-green);
+  --color-aqx-chart-orange: var(--aqx-chart-orange);
+  --color-aqx-chart-purple: var(--aqx-chart-purple);
+  --color-aqx-team-ind: var(--aqx-team-ind);
+  --color-aqx-team-eng: var(--aqx-team-eng);
+  --font-sans: var(--font-geist);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--aqx-border) var(--aqx-bg);
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--aqx-bg);
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--aqx-border);
+  border-radius: 3px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--aqx-text-muted);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--aqx-bg);
+  color: var(--aqx-text);
+  font-family: var(--font-geist), system-ui, sans-serif;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--aqx-accent) 30%, transparent);
+}
+
+/* Visible keyboard focus without design noise on mouse clicks */
+:focus-visible {
+  outline: 2px solid var(--aqx-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.recharts-tooltip-wrapper {
+  outline: none;
+}
+
+.recharts-default-tooltip {
+  background: var(--aqx-surface) !important;
+  border: 1px solid var(--aqx-border) !important;
+  border-radius: 10px !important;
+  color: var(--aqx-text) !important;
 }
