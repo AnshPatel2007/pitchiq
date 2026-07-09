@@ -60,7 +60,7 @@ export interface LiveMatchState {
   fixtureId: string;
   venue: string;
   city: string;
-  team1Short: string; // bats first (home side won the toss in this sim)
+  team1Short: string; // fixture team order (host first); may bat first or second
   team2Short: string;
   innings: 1 | 2;
   current: InningsState;
@@ -262,13 +262,15 @@ function resources(ballsLeft: number, wicketsLeft: number): number {
   return Math.pow(ballsLeft / BALLS_PER_INNINGS, 0.82) * Math.pow(wicketsLeft / 10, 0.62);
 }
 
-function inPlayProbTeam1(
+// Probability that the side batting FIRST wins (state.first is their innings).
+// The caller maps this back to the fixture's team1/team2 order.
+function inPlayProbBatFirst(
   state: LiveMatchState,
   par: number,
-  prematchTeam1: number
+  prematchBatFirst: number
 ): number {
   if (state.status === "finished") {
-    return state.resultText?.startsWith(state.team1Short) ? 100 : 0;
+    return state.resultText?.startsWith(state.first.battingShort) ? 100 : 0;
   }
 
   if (state.innings === 1) {
@@ -282,11 +284,11 @@ function inPlayProbTeam1(
     const batting = sigmoid((projected - par) / 14);
     // Pre-match view decays as real evidence accumulates
     const evidence = Math.min(0.75, inn.balls / 90);
-    const p = (1 - evidence) * (prematchTeam1 / 100) + evidence * batting;
+    const p = (1 - evidence) * (prematchBatFirst / 100) + evidence * batting;
     return +(p * 100).toFixed(1);
   }
 
-  // 2nd innings: chasing side is team2
+  // 2nd innings: the side batting second is chasing; this returns P(bats-first wins)
   const inn = state.current;
   const runsNeeded = (state.target ?? par + 1) - inn.runs;
   const ballsLeft = BALLS_PER_INNINGS - inn.balls;
@@ -307,24 +309,35 @@ export function simulateToBall(fixture: MatchFixture, ballsElapsed: number): Liv
   const par =
     conditions.pitchKey === "flat" ? 182 : conditions.pitchKey === "green" ? 168 : 175;
 
-  const squad1 = buildSquad(fixture.team1Short);
-  const squad2 = buildSquad(fixture.team2Short);
-  const prematch = createMatchContext(
+  // Toss: which side bats first. Defaults to the home side (team1); a fixture
+  // can override it (e.g. India won the toss and chose to bat).
+  const team1BatsFirst =
+    (fixture.battingFirstShort ?? fixture.team1Short) === fixture.team1Short;
+  const batFirstShort = team1BatsFirst ? fixture.team1Short : fixture.team2Short;
+  const batSecondShort = team1BatsFirst ? fixture.team2Short : fixture.team1Short;
+
+  const squadFirst = buildSquad(batFirstShort);
+  const squadSecond = buildSquad(batSecondShort);
+  // Pre-match probability is P(team1); convert to P(bats-first side) for the
+  // in-play blend, then map the result back to team1 at the end.
+  const prematchTeam1 = createMatchContext(
     fixture.team1,
     fixture.team1Short,
     fixture.team2,
     fixture.team2Short
   ).baselineTeam1Prob;
+  const prematchBatFirst = team1BatsFirst ? prematchTeam1 : 100 - prematchTeam1;
 
   const capped = Math.min(ballsElapsed, BALLS_PER_INNINGS * 2);
-  const first = newInnings(fixture.team1Short, squad1.order, squad1.attack);
+  // Batting side faces the OPPONENT's bowling attack.
+  const first = newInnings(batFirstShort, squadFirst.order, squadSecond.attack);
   const usedFirst = playInnings(first, rng, Math.min(capped, BALLS_PER_INNINGS), battingBoost);
 
   const state: LiveMatchState = {
     fixtureId: fixture.id,
     venue: fixture.venue,
     city: fixture.city,
-    team1Short: fixture.team1Short,
+    team1Short: fixture.team1Short, // labels stay in fixture (host-first) order
     team2Short: fixture.team2Short,
     innings: 1,
     current: first,
@@ -339,7 +352,7 @@ export function simulateToBall(fixture: MatchFixture, ballsElapsed: number): Liv
 
   if (firstDone && capped > usedFirst) {
     const target = first.runs + 1;
-    const second = newInnings(fixture.team2Short, squad2.order, squad2.attack);
+    const second = newInnings(batSecondShort, squadSecond.order, squadFirst.attack);
     playInnings(second, rng, capped - usedFirst, battingBoost, target);
 
     state.innings = 2;
@@ -358,18 +371,19 @@ export function simulateToBall(fixture: MatchFixture, ballsElapsed: number): Liv
     if (secondDone) {
       state.status = "finished";
       if (chased) {
-        state.resultText = `${fixture.team2Short} won by ${10 - second.wickets} wicket${
+        state.resultText = `${batSecondShort} won by ${10 - second.wickets} wicket${
           10 - second.wickets === 1 ? "" : "s"
         }`;
       } else if (second.runs === target - 1) {
         state.resultText = "Match tied";
       } else {
-        state.resultText = `${fixture.team1Short} won by ${target - 1 - second.runs} runs`;
+        state.resultText = `${batFirstShort} won by ${target - 1 - second.runs} runs`;
       }
     }
   }
 
-  state.winProbTeam1 = inPlayProbTeam1(state, par, prematch);
+  const pBatFirst = inPlayProbBatFirst(state, par, prematchBatFirst);
+  state.winProbTeam1 = team1BatsFirst ? pBatFirst : +(100 - pBatFirst).toFixed(1);
   return state;
 }
 
@@ -398,10 +412,16 @@ export function buildResultPayload(state: LiveMatchState): {
   ].filter((b) => b.balls > 0);
   const top = allBatters.sort((a, b) => b.runs - a.runs)[0];
 
+  // Scores are keyed to fixture team order (team1 = host). The bats-first side
+  // may be team1 or team2, so map the two innings accordingly.
+  const firstScore = scoreOf(state.first);
+  const secondScore = state.innings === 2 ? scoreOf(state.current) : "";
+  const team1BatsFirst = state.first.battingShort === state.team1Short;
+
   return {
     result: state.resultText,
-    team1Score: scoreOf(state.first),
-    team2Score: state.innings === 2 ? scoreOf(state.current) : "",
+    team1Score: team1BatsFirst ? firstScore : secondScore,
+    team2Score: team1BatsFirst ? secondScore : firstScore,
     highlightPlayer: top?.name,
     highlightStat: top ? `${top.runs}${top.out ? "" : "*"} off ${top.balls} balls` : undefined,
   };

@@ -27,6 +27,8 @@ export interface MatchFixture {
   durationMin: number;
   format: string;
   series: string;
+  /** Short name of the side batting first (the toss). Defaults to team1 (host). */
+  battingFirstShort?: string;
   result?: string;
   team1Score?: string;
   team2Score?: string;
@@ -89,6 +91,7 @@ export const matchFixtures: MatchFixture[] = [
     date: "July 9, 2026", time: "6:00 PM BST",
     startUtc: "2026-07-09T17:00:00Z", durationMin: T20_MIN,
     format: "T20I", series: "India tour of England 2026",
+    battingFirstShort: "IND", // India won the toss and batted first
   },
   {
     id: "eng-ind-t20i-5",

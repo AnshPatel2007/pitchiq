@@ -219,7 +219,7 @@ export function LiveMatchCenter() {
                 <div className="mt-1.5 text-xs tabular-nums text-aqx-text-muted">
                   {live.innings === 2 && live.target !== undefined ? (
                     finished ? (
-                      <>1st inns: {live.team1Short} {live.first.runs}/{live.first.wickets}</>
+                      <>1st inns: {live.first.battingShort} {live.first.runs}/{live.first.wickets}</>
                     ) : (
                       <>
                         Chasing {live.target} · need {live.target - inn.runs} off{" "}
