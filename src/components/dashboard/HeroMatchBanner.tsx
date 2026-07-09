@@ -8,7 +8,7 @@ import { getMatchLabel } from "@/data/matches";
 import { teamRankings } from "@/data/teams";
 import { motion } from "framer-motion";
 import { useSettings } from "@/lib/SettingsContext";
-import { useLiveMatch } from "@/components/live/LiveMatchProvider";
+import { useLive } from "@/components/live/LiveMatchProvider";
 import { useMatchData } from "@/components/data/MatchDataProvider";
 import { getVenueConditions } from "@/data/venues";
 import { SlidersHorizontal } from "lucide-react";
@@ -53,8 +53,9 @@ function DriverChip({ label, value }: { label: string; value: number }) {
 export function HeroMatchBanner({ data }: { data: MatchPrediction }) {
   const { animationsEnabled } = useSettings();
   const { featured, probsFor, contextFor, confidence } = useMatchData();
-  const live = useLiveMatch();
-  const featuredIsLive = live?.fixtureId === featured.id;
+  const { sim: live, real } = useLive();
+  const featuredIsLive =
+    real?.fixtureId === featured.id || live?.fixtureId === featured.id;
   const sameOrder = featured.team1Short === data.team1.shortName;
   // Three-way split: win probabilities conditioned on a result + the
   // no-result share from the venue's rain risk. Fixture team order (host

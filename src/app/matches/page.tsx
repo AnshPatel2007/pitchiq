@@ -15,7 +15,7 @@ import {
 import { useMatchData } from "@/components/data/MatchDataProvider";
 import { Calendar, MapPin, Trophy, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useLiveMatch } from "@/components/live/LiveMatchProvider";
+import { useLive } from "@/components/live/LiveMatchProvider";
 import { formatOvers } from "@/lib/liveMatch";
 
 function SectionHeading({
@@ -73,10 +73,12 @@ function TeamCell({
 }
 
 function FixtureRow({ match, status }: { match: MatchFixture; status: EffectiveStatus }) {
-  const isLive = status === "live";
+  const { sim: live, real } = useLive();
+  // The REAL feed can be live even slightly outside our scheduled window
+  const realHere = real && real.fixtureId === match.id ? real : null;
+  const isLive = status === "live" || !!realHere;
   const isDone = status === "completed";
-  const isPending = status === "result-pending";
-  const live = useLiveMatch();
+  const isPending = status === "result-pending" && !realHere;
   const { probsFor } = useMatchData();
   const liveHere = isLive && live?.fixtureId === match.id ? live : null;
   // Always model-derived (incl. recorded-result form overlay) — moves
@@ -122,7 +124,14 @@ function FixtureRow({ match, status }: { match: MatchFixture; status: EffectiveS
               {match.format}
             </Badge>
           )}
-          {liveHere && liveHere.status === "in-progress" ? (
+          {realHere ? (
+            <span className="text-xs font-bold tabular-nums text-aqx-text">
+              {realHere.battingShort} {realHere.runs}/{realHere.wickets}{" "}
+              <span className="font-medium text-aqx-text-muted">
+                ({formatOvers(realHere.balls)})
+              </span>
+            </span>
+          ) : liveHere && liveHere.status === "in-progress" ? (
             <span className="text-xs font-bold tabular-nums text-aqx-text">
               {liveHere.current.battingShort} {liveHere.current.runs}/
               {liveHere.current.wickets}{" "}
@@ -154,16 +163,29 @@ function FixtureRow({ match, status }: { match: MatchFixture; status: EffectiveS
             </span>
           )}
         </div>
-        {liveHere && liveHere.status === "in-progress" && (
+        {realHere ? (
           <div className="mt-1 text-[11px] font-medium tabular-nums text-aqx-accent-hover">
-            {liveHere.innings === 2 && liveHere.target !== undefined
-              ? `Need ${liveHere.target - liveHere.current.runs} off ${liveHere.ballsLeft} · `
+            {realHere.innings === 2 && realHere.target !== undefined
+              ? `Need ${realHere.target - realHere.runs} off ${realHere.ballsLeft} · `
               : ""}
-            {liveHere.winProbTeam1 >= 50
-              ? `${liveHere.team1Short} ${liveHere.winProbTeam1}%`
-              : `${liveHere.team2Short} ${(100 - liveHere.winProbTeam1).toFixed(1)}%`}{" "}
+            {realHere.winProbTeam1 >= 50
+              ? `${realHere.team1Short} ${realHere.winProbTeam1}%`
+              : `${realHere.team2Short} ${(100 - realHere.winProbTeam1).toFixed(1)}%`}{" "}
             in-play
           </div>
+        ) : (
+          liveHere &&
+          liveHere.status === "in-progress" && (
+            <div className="mt-1 text-[11px] font-medium tabular-nums text-aqx-accent-hover">
+              {liveHere.innings === 2 && liveHere.target !== undefined
+                ? `Need ${liveHere.target - liveHere.current.runs} off ${liveHere.ballsLeft} · `
+                : ""}
+              {liveHere.winProbTeam1 >= 50
+                ? `${liveHere.team1Short} ${liveHere.winProbTeam1}%`
+                : `${liveHere.team2Short} ${(100 - liveHere.winProbTeam1).toFixed(1)}%`}{" "}
+              in-play
+            </div>
+          )
         )}
         {isDone && match.result && (
           <div className="mt-1 text-xs font-medium text-aqx-warning">{match.result}</div>

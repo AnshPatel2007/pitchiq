@@ -21,6 +21,8 @@ const PREDICTION_LOG: Record<string, { side: string; prob: number }> = {
   "eng-ind-t20i-1": { side: "India", prob: 56.0 },
   "eng-ind-t20i-2": { side: "India", prob: 54.0 },
   "eng-ind-t20i-3": { side: "India", prob: 54.2 },
+  // Published before the 4th T20I: form-first flip after India's 4 straight losses
+  "eng-ind-t20i-4": { side: "England", prob: 52.0 },
 };
 
 // Pre-tour track record (before the England series) — static history
@@ -44,9 +46,19 @@ function ordinalLabel(m: MatchFixture): string {
 
 function outcomeFor(m: MatchFixture, predictedSide: string): PredictionOutcome {
   if (!m.result) return "pending";
-  if (m.result.toLowerCase().includes("no result")) return "no-result";
-  const winner = m.result.split(" won")[0];
-  return winner === predictedSide ? "correct" : "missed";
+  const lower = m.result.toLowerCase();
+  if (lower.includes("no result") || lower.includes("abandoned")) return "no-result";
+  if (lower.includes("tied")) return "missed"; // a tie decides against any winner call
+  // Winner may be recorded as full name ("India") or short code ("IND") —
+  // resolve to the fixture side's full name before grading.
+  const winner = m.result.split(" won")[0].trim();
+  const winnerName =
+    winner === m.team1 || winner === m.team1Short
+      ? m.team1
+      : winner === m.team2 || winner === m.team2Short
+        ? m.team2
+        : winner;
+  return winnerName === predictedSide ? "correct" : "missed";
 }
 
 export interface ModelStats {

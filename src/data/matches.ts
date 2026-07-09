@@ -67,9 +67,9 @@ export const matchFixtures: MatchFixture[] = [
     date: "July 4, 2026", time: "6:00 PM BST",
     startUtc: "2026-07-04T17:00:00Z", durationMin: T20_MIN,
     format: "T20I", series: "India tour of England 2026",
-    result: "England won by 5 wickets",
-    team2Score: "190/7 (20 ov)", team1Score: "191/5 (19.2 ov)",
-    highlightPlayer: "Jacob Bethell", highlightStat: "72* off 38 balls",
+    // Verified vs CricketData.org (cricScore, Jul 9)
+    result: "England won by 4 wickets",
+    team2Score: "190/7 (20 ov)", team1Score: "191/6 (19 ov)",
   },
   {
     id: "eng-ind-t20i-3",
@@ -79,9 +79,9 @@ export const matchFixtures: MatchFixture[] = [
     date: "July 7, 2026", time: "6:00 PM BST",
     startUtc: "2026-07-07T17:00:00Z", durationMin: T20_MIN,
     format: "T20I", series: "India tour of England 2026",
-    result: "England won by 6 wickets",
-    team2Score: "165/8 (20 ov)", team1Score: "166/4 (19.1 ov)",
-    highlightPlayer: "Harry Brook", highlightStat: "61* off 38 balls",
+    // Verified vs CricketData.org (cricScore, Jul 9)
+    result: "England won by 125 runs",
+    team1Score: "201/7 (20 ov)", team2Score: "76 (11.4 ov)",
   },
   {
     id: "eng-ind-t20i-4",

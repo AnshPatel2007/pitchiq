@@ -59,7 +59,7 @@ interface MatchDataValue {
   fixtures: MatchFixture[];
   dataSource: "live-api" | "bundled";
   apiSync: ApiSync;
-  recordResult: (fixtureId: string, r: Omit<RecordedResult, "recordedAt" | "source">) => void;
+  recordResult: (fixtureId: string, r: Omit<RecordedResult, "recordedAt">) => void;
   stats: ModelStats;
   confidence: ConfidenceModel;
   probsFor: (m: MatchFixture) => FixtureProbs | undefined;
@@ -83,8 +83,15 @@ function buildFormOverlay(fixtures: MatchFixture[], recorded: RecordedMap): Form
   const overlay: FormOverlay = {};
   for (const [id, rec] of Object.entries(recorded)) {
     const fixture = fixtures.find((f) => f.id === id);
-    if (!fixture || rec.result.toLowerCase().includes("no result")) continue;
-    const winnerName = rec.result.split(" won")[0];
+    // Only decided matches feed form — skip no-results/abandonments/ties and
+    // anything that doesn't name a winner ("X won by …").
+    if (
+      !fixture ||
+      !/\bwon\b/i.test(rec.result) ||
+      /no result|abandoned|tied/i.test(rec.result)
+    )
+      continue;
+    const winnerName = rec.result.split(" won")[0].trim();
     const winnerShort =
       winnerName === fixture.team1 || winnerName === fixture.team1Short
         ? fixture.team1Short
@@ -166,12 +173,17 @@ export function MatchDataProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const recordResult = useCallback(
-    (fixtureId: string, r: Omit<RecordedResult, "recordedAt" | "source">) => {
+    (fixtureId: string, r: Omit<RecordedResult, "recordedAt">) => {
       setRecorded((prev) => {
-        if (prev[fixtureId]) return prev; // first writer wins
+        const existing = prev[fixtureId];
+        // First writer wins among equals — but a REAL result from the live API
+        // always overrides a simulated one.
+        if (existing && !(existing.source === "simulated-feed" && r.source === "live-api")) {
+          return prev;
+        }
         const next: RecordedMap = {
           ...prev,
-          [fixtureId]: { ...r, recordedAt: new Date().toISOString(), source: "simulated-feed" },
+          [fixtureId]: { ...r, recordedAt: new Date().toISOString() },
         };
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(next));

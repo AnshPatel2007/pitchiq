@@ -5,7 +5,8 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { useSettings, type NotificationSettings } from "@/lib/SettingsContext";
 import { useMatchData } from "@/components/data/MatchDataProvider";
-import { Database, Globe, Radio } from "lucide-react";
+import { useLive } from "@/components/live/LiveMatchProvider";
+import { Activity, Database, Globe, Radio } from "lucide-react";
 
 function SettingRow({
   label,
@@ -78,6 +79,28 @@ export default function SettingsPage() {
     updateNotification,
   } = useSettings();
   const { apiSync } = useMatchData();
+  const { realFeed, realSyncedAt } = useLive();
+
+  const liveScoresStatus =
+    realFeed === "connected"
+      ? {
+          label: `Connected${realSyncedAt ? ` · synced ${new Date(realSyncedAt).toLocaleTimeString()}` : ""}`,
+          className: "text-aqx-success",
+          dot: "bg-aqx-success",
+        }
+      : realFeed === "error"
+        ? { label: "Error — retrying", className: "text-aqx-danger", dot: "bg-aqx-danger" }
+        : realFeed === "unconfigured"
+          ? {
+              label: "Not configured (add CRICKET_API_KEY)",
+              className: "text-aqx-text-muted",
+              dot: "bg-aqx-text-muted",
+            }
+          : {
+              label: "Standby — polls around match windows",
+              className: "text-aqx-text-muted",
+              dot: "bg-aqx-text-muted",
+            };
 
   const apiStatus =
     apiSync.status === "connected"
@@ -167,6 +190,27 @@ export default function SettingsPage() {
 
             <div className="flex items-center justify-between rounded-lg border border-aqx-border bg-aqx-bg/50 p-3">
               <div className="flex items-center gap-3">
+                <Activity className="h-4 w-4 text-aqx-text-muted" />
+                <div>
+                  <span className="text-sm font-medium text-aqx-text">
+                    Real live scores (cricScore)
+                  </span>
+                  <div className="text-[11px] text-aqx-text-muted">
+                    Actual score, toss & result during live T20Is — win probability stays
+                    in-house
+                  </div>
+                </div>
+              </div>
+              <span
+                className={`flex items-center gap-1.5 text-xs font-medium ${liveScoresStatus.className}`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${liveScoresStatus.dot}`} />
+                {liveScoresStatus.label}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-aqx-border bg-aqx-bg/50 p-3">
+              <div className="flex items-center gap-3">
                 <Database className="h-4 w-4 text-aqx-text-muted" />
                 <div>
                   <span className="text-sm font-medium text-aqx-text">
@@ -191,7 +235,8 @@ export default function SettingsPage() {
                     Simulated live feed
                   </span>
                   <div className="text-[11px] text-aqx-text-muted">
-                    Runs only inside real match windows; results auto-recorded
+                    Fallback when the real feed can&apos;t cover a match — clearly labeled,
+                    real results always take priority
                   </div>
                 </div>
               </div>

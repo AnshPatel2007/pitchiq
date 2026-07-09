@@ -62,9 +62,9 @@ export const venueProfiles: VenueProfile[] = [
     pacePct: 65,
     spinPct: 35,
     avgRunRate: 8.4,
-    highestChase: "191/5 (England vs India, 2026)",
+    highestChase: "191/6 (England vs India, 2026)",
     bestBowlingFigures: "4/24 (Rashid Khan, 2022)",
-    notableRecord: "England's fortress; 57% chase wins. Bethell's 72* won 2nd T20I vs India here",
+    notableRecord: "England's fortress; 57% chase wins — including the 191 chase vs India in the 2nd T20I, 2026",
   },
   {
     id: "lords",

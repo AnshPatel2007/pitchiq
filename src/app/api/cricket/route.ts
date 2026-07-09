@@ -1,13 +1,15 @@
 // Server-side bridge to CricketData.org (CricAPI) — the API key stays on the
-// server and never reaches the browser. Free tier: 100 requests/day, so
-// responses are cached for 15 minutes.
+// server and never reaches the browser. Free tier: 100 requests/day; the
+// fixture list changes slowly, so it's cached for an hour (live scores have
+// their own faster route at /api/cricket/live).
 //
 // Without a key (or on any failure) this returns 503 and the app continues on
 // the bundled dataset, honestly labeled in Settings.
 
 import { NextResponse } from "next/server";
+import { isInternationalTeam } from "@/lib/intlTeams";
 
-export const revalidate = 900; // 15 min — respects the free-tier quota
+export const revalidate = 3600; // hourly — leaves quota for the live-score route
 
 interface CricApiMatch {
   id: string;
@@ -44,33 +46,11 @@ export interface NormalizedFixture {
   ended: boolean;
 }
 
-// PitchIQ tracks international T20Is only. CricAPI's /matches feed also carries
-// domestic tournaments (Syed Mushtaq Ali, Vitality Blast, …) and "Tbc vs Tbc"
-// placeholders — all typed "t20". Gate auto-added fixtures to the recognized
-// national sides so junk never lands in the schedule.
-const INTL_TEAM_NAMES = new Set(
-  [
-    "India", "England", "Australia", "South Africa", "New Zealand",
-    "West Indies", "Pakistan", "Sri Lanka", "Bangladesh", "Afghanistan",
-    "Ireland", "Zimbabwe", "Scotland", "Netherlands", "Namibia",
-    "United Arab Emirates", "United States", "United States of America",
-    "USA", "Nepal", "Oman", "Canada",
-  ].map((n) => n.toLowerCase())
-);
-const INTL_TEAM_SHORTS = new Set([
-  "IND", "ENG", "AUS", "SA", "RSA", "NZ", "WI", "PAK", "SL", "BAN", "BD",
-  "AFG", "IRE", "ZIM", "SCO", "NED", "NAM", "UAE", "USA", "NEP", "OMA",
-  "OMN", "CAN",
-]);
-
+// Gate auto-added fixtures to recognized national sides (shared allowlist).
 function isInternational(m: CricApiMatch): boolean {
   return m.teams.every((team) => {
     const info = m.teamInfo?.find((t) => t.name === team);
-    const short = (info?.shortname ?? "").toUpperCase();
-    return (
-      INTL_TEAM_NAMES.has(team.trim().toLowerCase()) ||
-      INTL_TEAM_SHORTS.has(short)
-    );
+    return isInternationalTeam(team, info?.shortname);
   });
 }
 
@@ -128,7 +108,7 @@ export async function GET() {
   try {
     const res = await fetch(
       `https://api.cricapi.com/v1/matches?apikey=${key}&offset=0`,
-      { next: { revalidate: 900 } }
+      { next: { revalidate: 3600 } }
     );
     if (!res.ok) throw new Error(`upstream ${res.status}`);
     const payload = await res.json();

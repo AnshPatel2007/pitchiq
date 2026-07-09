@@ -7,7 +7,7 @@ import { Search, Bell, Target, CloudRain, RefreshCw } from "lucide-react";
 import { CountryFlag } from "@/components/ui/CountryFlag";
 import { playerProfiles } from "@/data/players";
 import { useMatchData } from "@/components/data/MatchDataProvider";
-import { useLiveMatch } from "@/components/live/LiveMatchProvider";
+import { useLive } from "@/components/live/LiveMatchProvider";
 import { formatOvers } from "@/lib/liveMatch";
 
 const PAGE_TITLES: Record<string, { section: string; title: string }> = {
@@ -56,10 +56,41 @@ function useAlerts() {
   ];
 }
 
-// Live score when the in-play sim is running; next-match prediction otherwise
+// Live score — REAL feed first, sim fallback; next-match prediction otherwise
 function LiveTicker() {
-  const live = useLiveMatch();
+  const { sim: live, real } = useLive();
   const { featured, probsFor } = useMatchData();
+
+  if (real) {
+    return (
+      <Link
+        href="/matches"
+        className="hidden items-center gap-3 rounded-lg border border-aqx-danger/30 bg-aqx-danger/5 px-4 py-2 transition-colors hover:border-aqx-danger/50 lg:flex"
+      >
+        <span className="flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-aqx-danger" />
+          <span className="text-[10px] font-bold tracking-wider text-aqx-danger">LIVE</span>
+        </span>
+        <span className="flex items-center gap-2 text-sm">
+          <CountryFlag team={real.battingShort} size="xs" />
+          <span className="font-bold tabular-nums text-aqx-text">
+            {real.battingShort} {real.runs}/{real.wickets}
+          </span>
+          <span className="tabular-nums text-aqx-text-muted">({formatOvers(real.balls)})</span>
+        </span>
+        <span className="hidden text-xs tabular-nums text-aqx-text-muted xl:inline">
+          {real.innings === 2 && real.target !== undefined
+            ? `need ${real.target - real.runs} off ${real.ballsLeft}`
+            : `CRR ${real.currentRR}`}
+        </span>
+        <span className="text-xs font-semibold tabular-nums text-aqx-accent-hover">
+          {real.winProbTeam1 >= 50
+            ? `${real.team1Short} ${real.winProbTeam1}%`
+            : `${real.team2Short} ${(100 - real.winProbTeam1).toFixed(1)}%`}
+        </span>
+      </Link>
+    );
+  }
 
   if (live && live.status === "in-progress") {
     const inn = live.current;

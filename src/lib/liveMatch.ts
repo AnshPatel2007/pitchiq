@@ -21,7 +21,7 @@ import { createMatchContext } from "@/lib/scenarioEngine";
 import type { MatchFixture } from "@/data/matches";
 
 export const BALL_SECONDS = 40; // real-world T20 over rate ≈ one ball / 40s
-const BALLS_PER_INNINGS = 120;
+export const BALLS_PER_INNINGS = 120;
 
 /** Ball index for a fixture anchored to its REAL start time. */
 export function ballIndexFor(fixture: MatchFixture, now: Date = new Date()): number {
@@ -62,6 +62,8 @@ export interface LiveMatchState {
   city: string;
   team1Short: string; // fixture team order (host first); may bat first or second
   team2Short: string;
+  team1Name: string; // full names — result text uses these
+  team2Name: string;
   innings: 1 | 2;
   current: InningsState;
   first: InningsState;
@@ -262,42 +264,70 @@ function resources(ballsLeft: number, wicketsLeft: number): number {
   return Math.pow(ballsLeft / BALLS_PER_INNINGS, 0.82) * Math.pow(wicketsLeft / 10, 0.62);
 }
 
-// Probability that the side batting FIRST wins (state.first is their innings).
-// The caller maps this back to the fixture's team1/team2 order.
+/** Minimal in-play state — works for both the sim and REAL live-API scores. */
+export interface InPlaySnapshot {
+  innings: 1 | 2;
+  runs: number;
+  wickets: number;
+  balls: number;
+  /** Required in the 2nd innings (first-innings total + 1). */
+  target?: number;
+}
+
+// Probability that the side batting FIRST wins, from a bare score snapshot.
+// Pure math (PitchIQ In-Play v1) — the caller maps back to team1/team2 order.
+export function inPlayProbFromState(
+  snap: InPlaySnapshot,
+  par: number,
+  prematchBatFirst: number
+): number {
+  if (snap.innings === 1) {
+    const ballsLeft = BALLS_PER_INNINGS - snap.balls;
+    const currentRR = snap.balls > 0 ? (snap.runs / snap.balls) * 6 : par / 20;
+    const parRR = par / 20;
+    // Confidence in the current rate grows with balls faced & wickets in hand
+    const trust = Math.min(1, snap.balls / 48) * ((10 - snap.wickets) / 10);
+    const projected = snap.runs + (ballsLeft / 6) * (trust * currentRR + (1 - trust) * parRR);
+    const batting = sigmoid((projected - par) / 14);
+    // Pre-match view decays as real evidence accumulates
+    const evidence = Math.min(0.75, snap.balls / 90);
+    const p = (1 - evidence) * (prematchBatFirst / 100) + evidence * batting;
+    return +(p * 100).toFixed(1);
+  }
+
+  // 2nd innings: the side batting second is chasing; this returns P(bats-first wins)
+  const runsNeeded = (snap.target ?? par + 1) - snap.runs;
+  const ballsLeft = BALLS_PER_INNINGS - snap.balls;
+  if (runsNeeded <= 0) return 0;
+  if (ballsLeft <= 0 || snap.wickets >= 10) return 100;
+  const expectedRemaining = resources(ballsLeft, 10 - snap.wickets) * (par * 1.05);
+  const spread = 7 + ballsLeft * 0.12;
+  const chase = sigmoid((expectedRemaining - runsNeeded) / spread);
+  return +((1 - chase) * 100).toFixed(1);
+}
+
+/** Venue par score — shared by the sim and the real-live probability. */
+export function venueParScore(venue: string): number {
+  const conditions = getVenueConditions(venue);
+  return conditions.pitchKey === "flat" ? 182 : conditions.pitchKey === "green" ? 168 : 175;
+}
+
 function inPlayProbBatFirst(
   state: LiveMatchState,
   par: number,
   prematchBatFirst: number
 ): number {
   if (state.status === "finished") {
-    return state.resultText?.startsWith(state.first.battingShort) ? 100 : 0;
+    const batFirstName =
+      state.first.battingShort === state.team1Short ? state.team1Name : state.team2Name;
+    return state.resultText?.startsWith(batFirstName) ? 100 : 0;
   }
-
-  if (state.innings === 1) {
-    const inn = state.current;
-    const ballsLeft = BALLS_PER_INNINGS - inn.balls;
-    const currentRR = inn.balls > 0 ? (inn.runs / inn.balls) * 6 : par / 20;
-    const parRR = par / 20;
-    // Confidence in the current rate grows with balls faced & wickets in hand
-    const trust = Math.min(1, inn.balls / 48) * ((10 - inn.wickets) / 10);
-    const projected = inn.runs + (ballsLeft / 6) * (trust * currentRR + (1 - trust) * parRR);
-    const batting = sigmoid((projected - par) / 14);
-    // Pre-match view decays as real evidence accumulates
-    const evidence = Math.min(0.75, inn.balls / 90);
-    const p = (1 - evidence) * (prematchBatFirst / 100) + evidence * batting;
-    return +(p * 100).toFixed(1);
-  }
-
-  // 2nd innings: the side batting second is chasing; this returns P(bats-first wins)
   const inn = state.current;
-  const runsNeeded = (state.target ?? par + 1) - inn.runs;
-  const ballsLeft = BALLS_PER_INNINGS - inn.balls;
-  if (runsNeeded <= 0) return 0;
-  if (ballsLeft <= 0 || inn.wickets >= 10) return 100;
-  const expectedRemaining = resources(ballsLeft, 10 - inn.wickets) * (par * 1.05);
-  const spread = 7 + ballsLeft * 0.12;
-  const chase = sigmoid((expectedRemaining - runsNeeded) / spread);
-  return +((1 - chase) * 100).toFixed(1);
+  return inPlayProbFromState(
+    { innings: state.innings, runs: inn.runs, wickets: inn.wickets, balls: inn.balls, target: state.target },
+    par,
+    prematchBatFirst
+  );
 }
 
 // ── Public API ──────────────────────────────────────────────────────────
@@ -306,8 +336,7 @@ export function simulateToBall(fixture: MatchFixture, ballsElapsed: number): Liv
   const conditions = getVenueConditions(fixture.venue);
   const battingBoost =
     conditions.pitchKey === "flat" ? 0.18 : conditions.pitchKey === "green" ? -0.1 : 0.04;
-  const par =
-    conditions.pitchKey === "flat" ? 182 : conditions.pitchKey === "green" ? 168 : 175;
+  const par = venueParScore(fixture.venue);
 
   // Toss: which side bats first. Defaults to the home side (team1); a fixture
   // can override it (e.g. India won the toss and chose to bat).
@@ -315,6 +344,8 @@ export function simulateToBall(fixture: MatchFixture, ballsElapsed: number): Liv
     (fixture.battingFirstShort ?? fixture.team1Short) === fixture.team1Short;
   const batFirstShort = team1BatsFirst ? fixture.team1Short : fixture.team2Short;
   const batSecondShort = team1BatsFirst ? fixture.team2Short : fixture.team1Short;
+  const batFirstName = team1BatsFirst ? fixture.team1 : fixture.team2;
+  const batSecondName = team1BatsFirst ? fixture.team2 : fixture.team1;
 
   const squadFirst = buildSquad(batFirstShort);
   const squadSecond = buildSquad(batSecondShort);
@@ -339,6 +370,8 @@ export function simulateToBall(fixture: MatchFixture, ballsElapsed: number): Liv
     city: fixture.city,
     team1Short: fixture.team1Short, // labels stay in fixture (host-first) order
     team2Short: fixture.team2Short,
+    team1Name: fixture.team1,
+    team2Name: fixture.team2,
     innings: 1,
     current: first,
     first,
@@ -370,14 +403,15 @@ export function simulateToBall(fixture: MatchFixture, ballsElapsed: number): Liv
       chased || second.balls >= BALLS_PER_INNINGS || second.wickets >= 10;
     if (secondDone) {
       state.status = "finished";
+      // Full team names — matches real-API result text and the accuracy grader
       if (chased) {
-        state.resultText = `${batSecondShort} won by ${10 - second.wickets} wicket${
+        state.resultText = `${batSecondName} won by ${10 - second.wickets} wicket${
           10 - second.wickets === 1 ? "" : "s"
         }`;
       } else if (second.runs === target - 1) {
         state.resultText = "Match tied";
       } else {
-        state.resultText = `${batFirstShort} won by ${target - 1 - second.runs} runs`;
+        state.resultText = `${batFirstName} won by ${target - 1 - second.runs} runs`;
       }
     }
   }

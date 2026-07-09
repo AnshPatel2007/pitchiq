@@ -37,7 +37,7 @@ export const matchPrediction: MatchPrediction = {
   team2WinProb: englandWinProb,
   confidence: confidenceModel.value,
   summary:
-    "England are favorites for the first time this series. India remain ICC #1, but the form-first model now weighs England's four wins in five — including back-to-back chases at Old Trafford and Trent Bridge — above the ranking gap. India are winless in their last four T20Is, and Bristol's flat deck rewards the in-form batting side. India's path back runs through Abhishek Sharma's powerplay and winning the Salt–Arshdeep duel.",
+    "England are favorites for the first time this series. India remain ICC #1, but the form-first model now weighs England's surge — a tight chase at Old Trafford and a 125-run demolition at Trent Bridge — above the ranking gap. India are winless in their last four T20Is, and Bristol's flat deck rewards the in-form batting side. India's path back runs through Abhishek Sharma's powerplay and winning the Salt–Arshdeep duel.",
 };
 
 export const keyFactors: KeyFactor[] = [
@@ -57,7 +57,7 @@ export const keyFactors: KeyFactor[] = [
     factor: "Batting Form",
     contribution: 16,
     direction: "favors_team2",
-    description: "Brook 61*(38) & Bethell in career-best touch; Abhishek quiet since the 1st T20I",
+    description: "England 201/7 then bowled India out for 76 at Trent Bridge; Abhishek quiet since the 1st T20I",
   },
   {
     factor: "Venue & Pitch",
