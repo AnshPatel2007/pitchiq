@@ -9,8 +9,8 @@ import { TabBar } from "@/components/ui/TabBar";
 import { teamRankings, teamProfiles } from "@/data/teams";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 
-type RegionTab = "All" | "South Asia" | "Oceania" | "Europe" | "Africa" | "Caribbean";
-const regionTabs: RegionTab[] = ["All", "South Asia", "Oceania", "Europe", "Africa", "Caribbean"];
+type RegionTab = "All" | "South Asia" | "Oceania" | "Europe" | "Africa" | "Caribbean" | "Americas";
+const regionTabs: RegionTab[] = ["All", "South Asia", "Oceania", "Europe", "Africa", "Caribbean", "Americas"];
 
 function TrendIcon({ trend }: { trend: "up" | "down" | "stable" }) {
   if (trend === "up") return <TrendingUp className="h-4 w-4 text-aqx-success" />;
@@ -56,7 +56,7 @@ export default function TeamsPage() {
       {/* Rankings Table */}
       <Card
         title="ICC Men's T20I Team Rankings — Top 20"
-        subtitle="Source: ICC Rankings, updated after every completed T20I · full profiles below for Test-playing members"
+        subtitle="Source: ICC Rankings, updated after every completed T20I · full profiles below for all 20 ranked teams"
         delay={0.1}
       >
         <div className="overflow-x-auto">
@@ -160,7 +160,9 @@ export default function TeamsPage() {
               <div className="flex gap-3">
                 <Badge variant="info">T20I #{team.rankings.t20i}</Badge>
                 <Badge variant="success">ODI #{team.rankings.odi}</Badge>
-                <Badge variant="warning">Test #{team.rankings.test}</Badge>
+                {team.rankings.test !== undefined && (
+                  <Badge variant="warning">Test #{team.rankings.test}</Badge>
+                )}
               </div>
 
               {/* T20I Record */}

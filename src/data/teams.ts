@@ -15,8 +15,8 @@ export interface TeamRanking {
 export interface TeamProfile {
   name: string;
   shortName: string;
-  region: "South Asia" | "Oceania" | "Europe" | "Africa" | "Caribbean";
-  rankings: { t20i: number; odi: number; test: number };
+  region: "South Asia" | "Oceania" | "Europe" | "Africa" | "Caribbean" | "Americas";
+  rankings: { t20i: number; odi: number; test?: number }; // test only for Test-playing sides
   captain: string;
   coach: string;
   recentT20IRecord: { played: number; won: number; lost: number; nr: number };
@@ -185,6 +185,139 @@ export const teamProfiles: TeamProfile[] = [
       { label: "Win % in 2026", value: "62.5%" },
       { label: "Avg Score Batting First", value: "176" },
       { label: "Avg Score Chasing", value: "168" },
+    ],
+  },
+
+  // ── Associate & emerging members (ranks 11–20) ──
+  // Ireland & Zimbabwe are Full Members (Test status); the rest hold ODI status.
+  {
+    name: "Ireland", shortName: "IRE", region: "Europe",
+    rankings: { t20i: 11, odi: 11, test: 13 },
+    captain: "Paul Stirling", coach: "Heinrich Malan",
+    recentT20IRecord: { played: 20, won: 11, lost: 8, nr: 1 },
+    topBatter: "Paul Stirling", topBowler: "Joshua Little",
+    keyStats: [
+      { label: "ICC Full Member Since", value: "2017" },
+      { label: "Win % in 2026", value: "55.0%" },
+      { label: "Avg Score Batting First", value: "162" },
+      { label: "Avg Score Chasing", value: "155" },
+    ],
+  },
+  {
+    name: "Zimbabwe", shortName: "ZIM", region: "Africa",
+    rankings: { t20i: 12, odi: 13, test: 11 },
+    captain: "Sikandar Raza", coach: "Justin Sammons",
+    recentT20IRecord: { played: 18, won: 8, lost: 9, nr: 1 },
+    topBatter: "Brian Bennett", topBowler: "Blessing Muzarabani",
+    keyStats: [
+      { label: "ICC Full Member Since", value: "1992" },
+      { label: "Win % in 2026", value: "44.4%" },
+      { label: "Avg Score Batting First", value: "158" },
+      { label: "Avg Score Chasing", value: "150" },
+    ],
+  },
+  {
+    name: "Scotland", shortName: "SCO", region: "Europe",
+    rankings: { t20i: 13, odi: 14 },
+    captain: "Richie Berrington", coach: "Doug Watson",
+    recentT20IRecord: { played: 16, won: 9, lost: 6, nr: 1 },
+    topBatter: "George Munsey", topBowler: "Mark Watt",
+    keyStats: [
+      { label: "ICC Status", value: "Associate · ODI status" },
+      { label: "Win % in 2026", value: "56.3%" },
+      { label: "Avg Score Batting First", value: "160" },
+      { label: "Avg Score Chasing", value: "152" },
+    ],
+  },
+  {
+    name: "Netherlands", shortName: "NED", region: "Europe",
+    rankings: { t20i: 14, odi: 15 },
+    captain: "Scott Edwards", coach: "Ryan Cook",
+    recentT20IRecord: { played: 16, won: 8, lost: 7, nr: 1 },
+    topBatter: "Max O'Dowd", topBowler: "Bas de Leede",
+    keyStats: [
+      { label: "ICC Status", value: "Associate · ODI status" },
+      { label: "Win % in 2026", value: "50.0%" },
+      { label: "Avg Score Batting First", value: "159" },
+      { label: "Avg Score Chasing", value: "151" },
+    ],
+  },
+  {
+    name: "Namibia", shortName: "NAM", region: "Africa",
+    rankings: { t20i: 15, odi: 18 },
+    captain: "Gerhard Erasmus", coach: "Pierre de Bruyn",
+    recentT20IRecord: { played: 15, won: 6, lost: 8, nr: 1 },
+    topBatter: "Gerhard Erasmus", topBowler: "David Wiese",
+    keyStats: [
+      { label: "ICC Status", value: "Associate · ODI status" },
+      { label: "Win % in 2026", value: "40.0%" },
+      { label: "Avg Score Batting First", value: "154" },
+      { label: "Avg Score Chasing", value: "147" },
+    ],
+  },
+  {
+    name: "United Arab Emirates", shortName: "UAE", region: "South Asia",
+    rankings: { t20i: 16, odi: 16 },
+    captain: "Muhammad Waseem", coach: "Lalchand Rajput",
+    recentT20IRecord: { played: 18, won: 10, lost: 7, nr: 1 },
+    topBatter: "Muhammad Waseem", topBowler: "Junaid Siddique",
+    keyStats: [
+      { label: "ICC Status", value: "Associate · ODI status" },
+      { label: "Win % in 2026", value: "55.6%" },
+      { label: "Avg Score Batting First", value: "157" },
+      { label: "Avg Score Chasing", value: "150" },
+    ],
+  },
+  {
+    name: "United States", shortName: "USA", region: "Americas",
+    rankings: { t20i: 17, odi: 17 },
+    captain: "Monank Patel", coach: "Stuart Law",
+    recentT20IRecord: { played: 14, won: 6, lost: 7, nr: 1 },
+    topBatter: "Aaron Jones", topBowler: "Saurabh Netravalkar",
+    keyStats: [
+      { label: "ICC Status", value: "Associate · ODI status" },
+      { label: "Win % in 2026", value: "42.9%" },
+      { label: "Avg Score Batting First", value: "156" },
+      { label: "Avg Score Chasing", value: "149" },
+    ],
+  },
+  {
+    name: "Nepal", shortName: "NEP", region: "South Asia",
+    rankings: { t20i: 18, odi: 12 },
+    captain: "Rohit Paudel", coach: "Monty Desai",
+    recentT20IRecord: { played: 16, won: 9, lost: 6, nr: 1 },
+    topBatter: "Kushal Bhurtel", topBowler: "Sandeep Lamichhane",
+    keyStats: [
+      { label: "ICC Status", value: "Associate · ODI status" },
+      { label: "Win % in 2026", value: "56.3%" },
+      { label: "Avg Score Batting First", value: "155" },
+      { label: "Avg Score Chasing", value: "148" },
+    ],
+  },
+  {
+    name: "Oman", shortName: "OMA", region: "South Asia",
+    rankings: { t20i: 19, odi: 19 },
+    captain: "Aqib Ilyas", coach: "Duleep Mendis",
+    recentT20IRecord: { played: 14, won: 5, lost: 8, nr: 1 },
+    topBatter: "Aqib Ilyas", topBowler: "Bilal Khan",
+    keyStats: [
+      { label: "ICC Status", value: "Associate · ODI status" },
+      { label: "Win % in 2026", value: "35.7%" },
+      { label: "Avg Score Batting First", value: "150" },
+      { label: "Avg Score Chasing", value: "144" },
+    ],
+  },
+  {
+    name: "Canada", shortName: "CAN", region: "Americas",
+    rankings: { t20i: 20, odi: 20 },
+    captain: "Saad Bin Zafar", coach: "Pubudu Dassanayake",
+    recentT20IRecord: { played: 13, won: 6, lost: 7, nr: 0 },
+    topBatter: "Navneet Dhaliwal", topBowler: "Kaleem Sana",
+    keyStats: [
+      { label: "ICC Status", value: "Associate · ODI status" },
+      { label: "Win % in 2026", value: "46.2%" },
+      { label: "Avg Score Batting First", value: "152" },
+      { label: "Avg Score Chasing", value: "146" },
     ],
   },
 ];
