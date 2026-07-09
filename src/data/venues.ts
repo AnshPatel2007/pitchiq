@@ -614,7 +614,11 @@ export function getSeriesConditionReports(
   }[],
   seriesId: string
 ): SeriesConditionReport[] {
-  const seriesFixtures = fixtures.filter((f) => f.seriesId === seriesId);
+  // T20I only — PitchIQ is a T20I product, so pitch/weather reports never
+  // include a tour's ODI/Test venues.
+  const seriesFixtures = fixtures.filter(
+    (f) => f.seriesId === seriesId && f.format === "T20I"
+  );
   const nextFixture = seriesFixtures.find((f) => !f.result);
   const seen = new Map<string, SeriesConditionReport>();
 
